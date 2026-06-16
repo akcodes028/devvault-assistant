@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DevVault Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-javascript.min.js"></script>
+    <link rel="stylesheet" href="styles/style.css" />
+  </head>
+  <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+    <main class="mx-auto flex min-h-screen w-full max-w-md flex-col bg-slate-950">
+      <section class="flex-1 overflow-y-auto px-4 pb-28 pt-5">
+        <header class="app-header">
+          <div class="brand-mark" aria-hidden="true">
+            <i data-lucide="vault" class="h-5 w-5"></i>
+          </div>
+          <div class="brand-copy">
+            <p class="brand-name">DevVault</p>
+            <h1 id="greeting-title">Good evening, friend</h1>
+          </div>
+          <button id="new-item-button" class="header-action" type="button" aria-label="Add new item">
+            <i data-lucide="plus" class="h-5 w-5"></i>
+          </button>
+        </header>
+
+        <section id="assistant-tab" class="tab-panel space-y-4">
+          <div class="insight-panel">
+            <div>
+              <p class="insight-kicker">Today in your vault</p>
+              <h2 id="vault-status-title" class="insight-title">Loading your workspace</h2>
+            </div>
+            <div class="sync-badge">
+              <span class="sync-dot"></span>
+              <span id="sync-status-text">Syncing</span>
+            </div>
+          </div>
+
+          <form id="search-form" class="rounded-lg border border-slate-800 bg-slate-900 p-3 shadow-xl shadow-slate-950/30">
+            <label for="search-input" class="sr-only">Search DevVault</label>
+            <div class="flex items-center gap-2">
+              <i data-lucide="search" class="h-5 w-5 shrink-0 text-slate-400"></i>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Search commands, notes, snippets..."
+                class="min-w-0 flex-1 bg-transparent text-base text-slate-100 outline-none placeholder:text-slate-500"
+                autocomplete="off"
+              />
+              <button
+                type="submit"
+                class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-cyan-400 text-slate-950 transition hover:bg-cyan-300"
+                aria-label="Search"
+              >
+                <i data-lucide="send-horizontal" class="h-5 w-5"></i>
+              </button>
+            </div>
+            <div id="search-suggestions" class="search-suggestions hidden" aria-label="Search suggestions"></div>
+          </form>
+
+          <div id="quick-actions" class="quick-actions" aria-label="Quick searches"></div>
+
+          <div class="stats-grid">
+            <button class="stat-card" data-stat-category="todo">
+              <span class="stat-value" id="todo-count">0</span>
+              <span class="stat-label">Todos</span>
+            </button>
+            <button class="stat-card" data-stat-category="command">
+              <span class="stat-value" id="command-count">0</span>
+              <span class="stat-label">Commands</span>
+            </button>
+            <button class="stat-card" data-stat-category="snippet">
+              <span class="stat-value" id="snippet-count">0</span>
+              <span class="stat-label">Snippets</span>
+            </button>
+          </div>
+
+          <div id="assistant-response" class="space-y-3">
+            <article class="rounded-lg border border-slate-800 bg-slate-900 p-4">
+              <div class="mb-3 flex items-center gap-2 text-sm font-semibold text-cyan-300">
+                <i data-lucide="sparkles" class="h-4 w-4"></i>
+                Ready
+              </div>
+              <p class="text-sm leading-6 text-slate-300">
+                Search for something like <span class="text-slate-100">jwt middleware</span> or
+                <span class="text-slate-100">docker deployment command</span>.
+              </p>
+            </article>
+          </div>
+
+          <div class="section-heading">
+            <h2>Recent</h2>
+            <button id="view-library-button" type="button">View all</button>
+          </div>
+          <div id="recent-list" class="recent-list"></div>
+        </section>
+
+        <section id="library-tab" class="tab-panel hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-semibold">Library</h2>
+            <button class="icon-button" aria-label="Filter library">
+              <i data-lucide="sliders-horizontal" class="h-5 w-5"></i>
+            </button>
+          </div>
+
+          <div id="category-filters" class="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+            <button class="category-pill active" data-category="all">All</button>
+            <button class="category-pill" data-category="command">Commands</button>
+            <button class="category-pill" data-category="snippet">Snippets</button>
+            <button class="category-pill" data-category="note">Notes</button>
+            <button class="category-pill" data-category="link">Links</button>
+            <button class="category-pill" data-category="prompt">Prompts</button>
+            <button class="category-pill" data-category="todo">Todos</button>
+          </div>
+
+          <div id="library-list" class="space-y-3"></div>
+        </section>
+
+        <section id="add-tab" class="tab-panel hidden space-y-4">
+          <div>
+            <h2 id="form-title" class="text-xl font-semibold">Quick Add</h2>
+            <p id="form-subtitle" class="mt-1 text-sm text-slate-400">Capture useful developer knowledge before it disappears.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button class="add-type-button" data-type="link">
+              <i data-lucide="link" class="h-5 w-5"></i>
+              Link
+            </button>
+            <button class="add-type-button" data-type="note">
+              <i data-lucide="sticky-note" class="h-5 w-5"></i>
+              Note
+            </button>
+            <button class="add-type-button" data-type="todo">
+              <i data-lucide="check-square" class="h-5 w-5"></i>
+              Todo
+            </button>
+            <button class="add-type-button" data-type="prompt">
+              <i data-lucide="bot" class="h-5 w-5"></i>
+              Prompt
+            </button>
+            <button class="add-type-button" data-type="snippet">
+              <i data-lucide="code-2" class="h-5 w-5"></i>
+              Snippet
+            </button>
+            <button class="add-type-button" data-type="command">
+              <i data-lucide="terminal" class="h-5 w-5"></i>
+              Command
+            </button>
+          </div>
+
+          <form id="quick-add-form" class="space-y-3 rounded-lg border border-slate-800 bg-slate-900 p-4">
+            <div class="flex items-center gap-2 text-sm font-semibold text-cyan-300">
+              <i id="selected-type-icon" data-lucide="terminal" class="h-4 w-4"></i>
+              <span id="selected-type-label">Command</span>
+            </div>
+
+            <label class="block">
+              <span class="mb-1 block text-sm text-slate-400">Title</span>
+              <input id="quick-add-title" name="title" class="form-field" type="text" placeholder="Docker compose up" />
+            </label>
+
+            <label class="block">
+              <span class="mb-1 block text-sm text-slate-400">Content</span>
+              <textarea id="quick-add-content" name="content" class="form-field min-h-28 resize-none" placeholder="Paste command, code, note, prompt, link, or todo..."></textarea>
+            </label>
+
+            <label class="block">
+              <span class="mb-1 block text-sm text-slate-400">Tags</span>
+              <input id="quick-add-tags" name="tags" class="form-field" type="text" placeholder="docker, deployment, cli" />
+            </label>
+
+            <button id="quick-add-submit" type="submit" class="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-cyan-400 font-semibold text-slate-950 transition hover:bg-cyan-300">
+              <i data-lucide="plus" class="h-5 w-5"></i>
+              Save Item
+            </button>
+            <button id="cancel-edit-button" type="button" class="secondary-action hidden">
+              Cancel edit
+            </button>
+          </form>
+        </section>
+      </section>
+
+      <nav class="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-md border-t border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur">
+        <div class="grid grid-cols-3 gap-2">
+          <button class="nav-button active" data-tab="assistant-tab">
+            <i data-lucide="bot" class="h-5 w-5"></i>
+            Assistant
+          </button>
+          <button class="nav-button" data-tab="library-tab">
+            <i data-lucide="library" class="h-5 w-5"></i>
+            Library
+          </button>
+          <button class="nav-button" data-tab="add-tab">
+            <i data-lucide="plus-circle" class="h-5 w-5"></i>
+            Add
+          </button>
+        </div>
+      </nav>
+    </main>
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="src/data.js"></script>
+    <script src="src/search.js"></script>
+    <script src="src/config.js"></script>
+    <script src="src/app.js"></script>
+  </body>
+</html>
